@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DZ Mony - لوحة الأدمن</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* شريط الأدمن */
+        .admin-nav {
+            background: #2c3e50;
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .admin-logo i {
+            color: #3498db;
+            font-size: 24px;
+        }
+
+        .back-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* المحتوى */
+        .admin-content {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        /* الشريط الجانبي */
+        .sidebar {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .stats {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* الطلبات */
+        .requests-section {
+            flex: 1;
+        }
+
+        .section-title {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .requests-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .request-card {
+            background: white;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* الأزرار */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        /* الرسائل */
+        .message {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            max-width: 400px;
+            z-index: 1000;
+        }
+
+        .message-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .message-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        /* الجداول */
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .users-table th {
+            background: #2c3e50;
+            color: white;
+            padding: 10px;
+            text-align: right;
+        }
+
+        .users-table td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            text-align: right;
+        }
+
+        @media (max-width: 992px) {
+            .admin-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: 2;
+            }
+            
+            .requests-section {
+                order: 1;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="message" class="message"></div>
+
+    <div class="container">
+        <!-- شريط الأدمن -->
+        <nav class="admin-nav">
+            <div class="admin-logo">
+                <i class="fas fa-cog"></i>
+                <h2>لوحة تحكم الأدمن - DZ Mony</h2>
+            </div>
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i> العودة
+            </button>
+        </nav>
+
+        <!-- المحتوى الرئيسي -->
+        <div class="admin-content">
+            <!-- الشريط الجانبي -->
+            <div class="sidebar">
+                <h3 style="color: #2c3e50; margin-bottom: 20px;">
+                    <i class="fas fa-chart-bar"></i> الإحصائيات
+                </h3>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <h4>طلبات الإيداع</h4>
+                        <div class="stat-value" id="depositCount">0</div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>طلبات 1xBet</h4>
+                        <div class="stat-value" id="xbetCount">0</div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>المستخدمين</h4>
+                        <div class="stat-value" id="usersCount">0</div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>رصيد المنصة</h4>
+                        <div class="stat-value" id="platformBalance">0 دج</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <button class="btn" onclick="refreshData()" style="width: 100%; background: #3498db; color: white;">
+                        <i class="fas fa-sync-alt"></i> تحديث البيانات
+                    </button>
+                </div>
+            </div>
+
+            <!-- القسم الرئيسي -->
+            <div class="requests-section">
+                <!-- طلبات الإيداع -->
+                <div>
+                    <h3 class="section-title">
+                        <i class="fas fa-money-bill-wave"></i> طلبات الإيداع الجديدة
+                    </h3>
+                    <div class="requests-list" id="depositRequests">
+                        <p style="text-align: center; color: #666; padding: 20px;">
+                            لا توجد طلبات إيداع جديدة
+                        </p>
+                    </div>
+                </div>
+
+                <!-- طلبات 1xBet -->
+                <div style="margin-top: 30px;">
+                    <h3 class="section-title">
+                        <i class="fas fa-gamepad"></i> طلبات شحن 1xBet الجديدة
+                    </h3>
+                    <div class="requests-list" id="xbetRequests">
+                        <p style="text-align: center; color: #666; padding: 20px;">
+                            لا توجد طلبات شحن جديدة
+                        </p>
+                    </div>
+                </div>
+
+                <!-- قائمة المستخدمين -->
+                <div style="margin-top: 30px;">
+                    <h3 class="section-title">
+                        <i class="fas fa-users"></i> قائمة المستخدمين
+                    </h3>
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>البريد الإلكتروني</th>
+                                <th>الرصيد</th>
+                                <th>التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersList">
+                            <tr>
+                                <td colspan="4" style="text-align: center; padding: 20px; color: #666;">
+                                    جاري تحميل بيانات المستخدمين...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== تهيئة Firebase =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyCUqAEyj2IknsLstdnzzyUaoN_bzUcbr_E",
+            authDomain: "dz-mony.firebaseapp.com",
+            projectId: "dz-mony",
+            storageBucket: "dz-mony.firebasestorage.app",
+            messagingSenderId: "894356770258",
+            appId: "1:894356770258:web:2c2bd08dcdf9542d728c0b",
+            measurementId: "G-SEK61R3GSS"
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // ===== متغيرات عامة =====
+        let platformBalance = 10000;
+
+        // ===== وظائف مساعدة =====
+        function showMessage(type, text) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message message-${type}`;
+            messageDiv.textContent = text;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function goBack() {
+            window.location.href = 'index.html';
+        }
+
+        // ===== تحميل بيانات الأدمن =====
+        async function loadAdminData() {
+            try {
+                // جلب جميع البيانات
+                const [depositRequests, xbetRequests, usersSnapshot] = await Promise.all([
+                    db.collection('deposit_requests').where('status', '==', 'pending').get(),
+                    db.collection('xbet_requests').where('status', '==', 'pending').get(),
+                    db.collection('users').get()
+                ]);
+
+                // تحديث الإحصائيات
+                document.getElementById('depositCount').textContent = depositRequests.size;
+                document.getElementById('xbetCount').textContent = xbetRequests.size;
+                document.getElementById('usersCount').textContent = usersSnapshot.size;
+                document.getElementById('platformBalance').textContent = platformBalance + ' دج';
+
+                // عرض طلبات الإيداع
+                displayDepositRequests(depositRequests.docs);
+                
+                // عرض طلبات 1xBet
+                displayXbetRequests(xbetRequests.docs);
+                
+                // عرض قائمة المستخدمين
+                displayUsersList(usersSnapshot.docs);
+
+            } catch (error) {
+                console.error('خطأ في تحميل البيانات:', error);
+                showMessage('error', 'حدث خطأ في تحميل البيانات');
+            }
+        }
+
+        // ===== عرض طلبات الإيداع =====
+        function displayDepositRequests(requests) {
+            const container = document.getElementById('depositRequests');
+            
+            if (requests.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">لا توجد طلبات إيداع جديدة</p>';
+                return;
+            }
+
+            let html = '';
+            requests.forEach((doc, index) => {
+                const data = doc.data();
+                const date = data.createdAt ? data.createdAt.toDate().toLocaleString('ar-SA') : 'غير محدد';
+                
+                html += `
+                    <div class="request-card">
+                        <div class="request-header">
+                            <div>
+                                <h4 style="margin: 0;">طلب إيداع #${index + 1}</h4>
+                                <small style="color: #666;">${date}</small>
+                            </div>
+                            <span class="status status-pending">قيد المراجعة</span>
+                        </div>
+                        
+                        <div style="margin: 10px 0;">
+                            <p><strong>المستخدم:</strong> ${data.userEmail || 'غير معروف'}</p>
+                            <p><strong>المبلغ:</strong> ${data.amount} دج</p>
+                            <p><strong>رقم الهاتف:</strong> ${data.fromPhone}</p>
+                            <p><strong>رقم المعاملة:</strong> ${data.transactionId}</p>
+                            ${data.notes ? `<p><strong>ملاحظات:</strong> ${data.notes}</p>` : ''}
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button class="btn btn-success" onclick="approveDeposit('${doc.id}', ${data.amount}, '${data.userId}')">
+                                <i class="fas fa-check"></i> قبول
+                            </button>
+                            <button class="btn btn-danger" onclick="rejectDeposit('${doc.id}', ${data.amount}, '${data.userId}')">
+                                <i class="fas fa-times"></i> رفض
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ===== عرض طلبات 1xBet =====
+        function displayXbetRequests(requests) {
+            const container = document.getElementById('xbetRequests');
+            
+            if (requests.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">لا توجد طلبات شحن جديدة</p>';
+                return;
+            }
+
+            let html = '';
+            requests.forEach((doc, index) => {
+                const data = doc.data();
+                const date = data.createdAt ? data.createdAt.toDate().toLocaleString('ar-SA') : 'غير محدد';
+                
+                html += `
+                    <div class="request-card">
+                        <div class="request-header">
+                            <div>
+                                <h4 style="margin: 0;">طلب شحن 1xBet #${index + 1}</h4>
+                                <small style="color: #666;">${date}</small>
+                            </div>
+                            <span class="status status-pending">قيد المراجعة</span>
+                        </div>
+                        
+                        <div style="margin: 10px 0;">
+                            <p><strong>المستخدم:</strong> ${data.userEmail || 'غير معروف'}</p>
+                            <p><strong>معرف 1xBet:</strong> ${data.xbetId}</p>
+                            <p><strong>المبلغ:</strong> ${data.amount} دج</p>
+                            <p><strong>العمولة:</strong> ${data.commission} دج</p>
+                            <p><strong>الإجمالي:</strong> ${data.totalAmount} دج</p>
+                            ${data.notes ? `<p><strong>ملاحظات:</strong> ${data.notes}</p>` : ''}
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button class="btn btn-success" onclick="completeXbet('${doc.id}', ${data.amount}, '${data.userId}', ${data.totalAmount})">
+                                <i class="fas fa-check-double"></i> إكمال
+                            </button>
+                            <button class="btn btn-danger" onclick="rejectXbet('${doc.id}', ${data.totalAmount}, '${data.userId}')">
+                                <i class="fas fa-times"></i> رفض
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ===== عرض قائمة المستخدمين =====
+        function displayUsersList(users) {
+            const tbody = document.getElementById('usersList');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 20px; color: #666;">
+                            لا يوجد مستخدمين
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            let html = '';
+            users.forEach((doc, index) => {
+                const data = doc.data();
+                const date = data.createdAt ? data.createdAt.toDate().toLocaleDateString('ar-SA') : 'غير محدد';
+                
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${data.email}</td>
+                        <td>${data.balance || 0} دج</td>
+                        <td>${date}</td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        // ===== معالجة طلبات الإيداع =====
+        async function approveDeposit(requestId, amount, userId) {
+            try {
+                // تحديث حالة الطلب
+                await db.collection('deposit_requests').doc(requestId).update({
+                    status: 'approved',
+                    processedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // زيادة رصيد المستخدم
+                const userDoc = await db.collection('users').doc(userId).get();
+                const currentBalance = userDoc.data().balance || 0;
+                const newBalance = currentBalance + amount;
+                
+                await db.collection('users').doc(userId).update({
+                    balance: newBalance
+                });
+
+                // زيادة رصيد المنصة
+                platformBalance += amount;
+
+                // إضافة إلى سجل العمليات
+                await db.collection('transactions').add({
+                    type: 'deposit_approved',
+                    userId: userId,
+                    amount: amount,
+                    status: 'approved',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showMessage('success', `تم قبول الطلب وإضافة ${amount} دج إلى رصيد المستخدم`);
+                
+                // إعادة تحميل البيانات
+                loadAdminData();
+
+            } catch (error) {
+                console.error('خطأ في قبول الطلب:', error);
+                showMessage('error', 'حدث خطأ في معالجة الطلب');
+            }
+        }
+
+        async function rejectDeposit(requestId, amount, userId) {
+            try {
+                // تحديث حالة الطلب
+                await db.collection('deposit_requests').doc(requestId).update({
+                    status: 'rejected',
+                    processedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // إضافة إلى سجل العمليات
+                await db.collection('transactions').add({
+                    type: 'deposit_rejected',
+                    userId: userId,
+                    amount: amount,
+                    status: 'rejected',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showMessage('success', 'تم رفض طلب الإيداع');
+                
+                // إعادة تحميل البيانات
+                loadAdminData();
+
+            } catch (error) {
+                console.error('خطأ في رفض الطلب:', error);
+                showMessage('error', 'حدث خطأ في معالجة الطلب');
+            }
+        }
+
+        // ===== معالجة طلبات 1xBet =====
+        async function completeXbet(requestId, amount, userId, totalAmount) {
+            try {
+                // تحديث حالة الطلب
+                await db.collection('xbet_requests').doc(requestId).update({
+                    status: 'completed',
+                    processedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // خصم من رصيد المنصة
+                platformBalance -= amount;
+
+                // إضافة إلى سجل العمليات
+                await db.collection('transactions').add({
+                    type: 'xbet_completed',
+                    userId: userId,
+                    amount: amount,
+                    commission: totalAmount - amount,
+                    status: 'completed',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showMessage('success', `تم إكمال طلب الشحن بنجاح`);
+                
+                // إعادة تحميل البيانات
+                loadAdminData();
+
+            } catch (error) {
+                console.error('خطأ في إكمال الطلب:', error);
+                showMessage('error', 'حدث خطأ في معالجة الطلب');
+            }
+        }
+
+        async function rejectXbet(requestId, totalAmount, userId) {
+            try {
+                // تحديث حالة الطلب
+                await db.collection('xbet_requests').doc(requestId).update({
+                    status: 'rejected',
+                    processedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // إرجاع المبلغ للمستخدم
+                const userDoc = await db.collection('users').doc(userId).get();
+                const currentBalance = userDoc.data().balance || 0;
+                const newBalance = currentBalance + totalAmount;
+                
+                await db.collection('users').doc(userId).update({
+                    balance: newBalance
+                });
+
+                // إضافة إلى سجل العمليات
+                await db.collection('transactions').add({
+                    type: 'xbet_rejected',
+                    userId: userId,
+                    amount: totalAmount,
+                    status: 'rejected',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showMessage('success', 'تم رفض طلب الشحن وإرجاع المبلغ للمستخدم');
+                
+                // إعادة تحميل البيانات
+                loadAdminData();
+
+            } catch (error) {
+                console.error('خطأ في رفض الطلب:', error);
+                showMessage('error', 'حدث خطأ في معالجة الطلب');
+            }
+        }
+
+        // ===== تحديث البيانات =====
+        function refreshData() {
+            showMessage('success', 'جاري تحديث البيانات...');
+            loadAdminData();
+        }
+
+        // ===== تشغيل النظام =====
+        document.addEventListener('DOMContentLoaded', function() {
+            // تحميل البيانات فوراً
+            loadAdminData();
+            
+            // تحديث البيانات كل 30 ثانية
+            setInterval(loadAdminData, 30000);
+        });
+    </script>
+</body>
+</html>
